@@ -21,13 +21,13 @@ pipeline {
 
         stage('Build Maven') {
             steps {
-                sh 'mvn clean package -DskipTests'
+                dir('backend') { dir('backend') { sh 'mvn clean package -DskipTests' } }
             }
         }
 
         stage('Docker Build') {
             steps {
-                sh 'docker build -t $IMAGE:latest .'
+                sh 'docker build -t $IMAGE:latest backend'
             }
         }
 
