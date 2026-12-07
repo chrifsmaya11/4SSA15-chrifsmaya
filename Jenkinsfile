@@ -32,8 +32,8 @@ pipeline {
                 dir('backend') {
                     withSonarQubeEnv('SonarQube') {
                         sh '''
-                            mvn org.sonarsource.scanner.maven:sonar-maven-plugin:sonar \
-                                -DskipTests \
+                            mvn clean verify org.sonarsource.scanner.maven:sonar-maven-plugin:sonar \
+                                -Dtest='*ControllerTest' -Dsurefire.failIfNoSpecifiedTests=false \
                                 -Dsonar.projectKey=4SSA15-chrifsmaya \
                                 -Dsonar.projectName=4SSA15-chrifsmaya \
                                 -Dsonar.host.url=$SONAR_HOST_URL \
