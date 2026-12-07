@@ -6,24 +6,28 @@ pipeline {
         maven 'M2_HOME'
     }
 
+    environment {
+        IMAGE = 'chrifsmaya/chrifsmaya-4ssa15-appgestiondesprojets'
+    }
+
     stages {
         stage('Checkout') {
             steps {
                 git branch: 'main',
                     credentialsId: 'github-creds',
-                    url: 'https://github.com/chrifsmaya11/spring-boot-devops.git'
+                    url: 'https://github.com/chrifsmaya11/4SSA15-chrifsmaya.git'
             }
         }
 
         stage('Build Maven') {
             steps {
-                sh 'mvn package -DskipTests'
+                sh 'mvn clean package -DskipTests'
             }
         }
 
         stage('Docker Build') {
             steps {
-                sh 'docker build -t backend-app:latest .'
+                sh 'docker build -t $IMAGE:latest .'
             }
         }
 
@@ -34,8 +38,7 @@ pipeline {
                                                   passwordVariable: 'DOCKER_PASS')]) {
                     sh '''
                         echo "$DOCKER_PASS" | docker login -u "$DOCKER_USER" --password-stdin
-                        docker tag backend-app:latest chrifsmaya/backend-app:latest
-                        docker push chrifsmaya/backend-app:latest
+                        docker push $IMAGE:latest
                     '''
                 }
             }
@@ -44,16 +47,16 @@ pipeline {
         stage('Deploy MySQL') {
             steps {
                 sh '''
-                    docker network inspect devops-net >/dev/null 2>&1 || docker network create devops-net
-                    docker rm -f mysql || true
-                    docker run -d --name mysql --network devops-net \
+                    docker network inspect projet-net >/dev/null 2>&1 || docker network create projet-net
+                    docker rm -f mysql-projet || true
+                    docker run -d --name mysql-projet --network projet-net \
                         -e MYSQL_ROOT_PASSWORD=root \
                         -e MYSQL_DATABASE=test_db \
-                        -v mysql-data:/var/lib/mysql \
+                        -v mysql-projet-data:/var/lib/mysql \
                         mysql:8.0
                     echo "Attente de MySQL..."
                     for i in $(seq 1 30); do
-                        docker exec mysql mysql -h127.0.0.1 -uroot -proot -e "SELECT 1" >/dev/null 2>&1 && break
+                        docker exec mysql-projet mysql -h127.0.0.1 -uroot -proot -e "SELECT 1" >/dev/null 2>&1 && break
                         sleep 3
                     done
                 '''
@@ -63,14 +66,14 @@ pipeline {
         stage('Deploy Backend') {
             steps {
                 sh '''
-                    docker stop backend-app || true
-                    docker rm backend-app || true
-                    docker pull chrifsmaya/backend-app:latest
-                    docker run -d --name backend-app --network devops-net -p 8081:8080 \
-                        -e SPRING_DATASOURCE_URL="jdbc:mysql://mysql:3306/test_db?createDatabaseIfNotExist=true" \
+                    docker stop appgestion-app || true
+                    docker rm appgestion-app || true
+                    docker pull $IMAGE:latest
+                    docker run -d --name appgestion-app --network projet-net -p 8082:8080 \
+                        -e SPRING_DATASOURCE_URL="jdbc:mysql://mysql-projet:3306/test_db?createDatabaseIfNotExist=true" \
                         -e SPRING_DATASOURCE_USERNAME=root \
                         -e SPRING_DATASOURCE_PASSWORD=root \
-                        chrifsmaya/backend-app:latest
+                        $IMAGE:latest
                 '''
             }
         }
@@ -80,8 +83,8 @@ pipeline {
                 sh '''
                     sleep 25
                     docker ps
-                    docker ps --filter "name=backend-app" --filter "status=running" | grep backend-app
-                    docker logs backend-app --tail 40
+                    docker ps --filter "name=appgestion-app" --filter "status=running" | grep appgestion-app
+                    docker logs appgestion-app --tail 40
                 '''
             }
         }
