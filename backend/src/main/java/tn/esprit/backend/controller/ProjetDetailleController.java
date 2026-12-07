@@ -2,6 +2,7 @@ package tn.esprit.backend.controller;
 
 import lombok.AllArgsConstructor;
 import org.springframework.web.bind.annotation.*;
+import tn.esprit.backend.dto.ProjetDetailleDto;
 import tn.esprit.backend.entity.ProjetDetaille;
 import tn.esprit.backend.service.IProjetDetailleService;
 
@@ -16,13 +17,23 @@ public class ProjetDetailleController {
     IProjetDetailleService projetDetailleService;
 
     @PostMapping("/add")
-    public ProjetDetaille addProjetDetaille(@RequestBody ProjetDetaille projetDetaille) {
-        return projetDetailleService.addProjetDetaille(projetDetaille);
+    public ProjetDetaille addProjetDetaille(@RequestBody ProjetDetailleDto dto) {
+        ProjetDetaille pd = new ProjetDetaille();
+        pd.setDescription(dto.getDescription());
+        pd.setTechnologie(dto.getTechnologie());
+        pd.setCoutProvisoire(dto.getCoutProvisoire());
+        pd.setDateDebut(dto.getDateDebut());
+        return projetDetailleService.addProjetDetaille(pd);
     }
 
     @PutMapping("/update")
-    public ProjetDetaille updateProjetDetaille(@RequestBody ProjetDetaille projetDetaille) {
-        return projetDetailleService.updateProjetDetaille(projetDetaille);
+    public ProjetDetaille updateProjetDetaille(@RequestBody ProjetDetailleDto dto) {
+        ProjetDetaille pd = projetDetailleService.getProjetDetailleById(dto.getId());
+        pd.setDescription(dto.getDescription());
+        pd.setTechnologie(dto.getTechnologie());
+        pd.setCoutProvisoire(dto.getCoutProvisoire());
+        pd.setDateDebut(dto.getDateDebut());
+        return projetDetailleService.updateProjetDetaille(pd);
     }
 
     @DeleteMapping("/delete/{id}")
